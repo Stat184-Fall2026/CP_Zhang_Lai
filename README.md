@@ -1,28 +1,36 @@
-# Project Title
+# Seasonal Weather Patterns in Philadelphia, 2016–2025
 
-Write a 1-2 sentences that quickly and clearly convey what your repo is for.
+We are Team 6 in STAT 184. We want to see how temperature, precipitation, and relative humidity change with the seasons in Philadelphia.
 
 ## Overview
 
-Expand on those introductory sentences with a brief but informative description of your project's purpose and goals. This section should help visitors decide whether they should dig deeper into your repo/project.
-
-### Interesting Insight (Optional)
-
-This is optional but highly recommended. You'll include one interesting insight from your project as part of the README. This insight is most effective when you include a visual. Keep in mind that this visual must be included as an image file (e.g., JPG, PNG, etc.). You can export plots created with `{ggplot2}` by using the function `ggsave`.
+Our data come from Philadelphia International Airport (PHL) and cover January 2016 through December 2025. We will compare the four seasons and see which patterns show up again from year to year.
 
 ## Data Sources and Acknowledgements
 
-Be sure to list where you got any data used within the project. Be sure to acknowledge any one whose work or elements you're drawing upon.
+We got the data from the [PHL Monthly Summaries page](https://mesonet.agron.iastate.edu/sites/monthlysum.php?station=PHL&network=PA_ASOS), run by the Iowa Environmental Mesonet (IEM) at Iowa State University. We copied the 2016–2025 rows from three tables into `DATE.xlsx`. Each table has its own worksheet.
+
+- Precipitation Totals (inches) — total precipitation for each month.
+- Average Daily Temperature (F) — average temperature for each month, based on the daily highs and lows.
+- Average Relative Humidity (%) — average relative humidity for each month.
 
 ## Current Plan
 
-Provide some information about what you intend to do with the project. You can additionally refer the visitor to your detailed plan document.
+First, we will check the three worksheets for missing months and values. Then we will group the months by season and make a separate graph in R for temperature, precipitation, and humidity. We will use the graphs to describe how the four seasons differ. The steps and team roles are in [PLAN.md](PLAN.md).
 
 ## Repo Structure
 
-Use this section to explain the structure of your repo. This should help visitors quickly figure out where they should look to find certain elements. Further, you can use this space to highlight and briefly explain important/key files in the repo.
-
+- `README.md` introduces the project and explains where the data came from.
+- [PLAN.md](PLAN.md) lists our goals, project steps, and team roles.
+- `DATE.xlsx` contains the three monthly weather worksheets.
+- `Project_Checklist.md` contains the course project checklist.
+- `WiP_Presentation/` holds our work-in-progress presentation materials.
 
 ## Authors
 
-Give information about who are the authors of the project and how people can get in touch if they have questions.
+STAT 184 – Team 6
+
+- Esther Zhang
+- Hao-Yuan Lai
+
+If you have questions about the project, please open an issue in this repository.
