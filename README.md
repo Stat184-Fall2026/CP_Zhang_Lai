@@ -14,9 +14,13 @@ We got the data from the [PHL Monthly Summaries page](https://mesonet.agron.iast
 - Average Daily Temperature (F) — average temperature for each month, based on the daily highs and lows.
 - Average Relative Humidity (%) — average relative humidity for each month.
 
-## Current Plan
+## Current Progress
 
-First, we will check the three worksheets for missing months and values. Then we will group the months by season and make a separate graph in R for temperature, precipitation, and humidity. We will use the graphs to describe how the four seasons differ. The steps and team roles are in [PLAN.md](PLAN.md).
+We checked the data for missing values and duplicate months.
+We combined the three Excel worksheets in R and grouped the months by season.
+We compared temperature and precipitation across the four seasons. We also checked which months were the warmest and wettest each year.
+
+Next, we will compare relative humidity across seasons and look at its relationship with precipitation.
 
 ## Repo Structure
 
@@ -25,6 +29,8 @@ First, we will check the three worksheets for missing months and values. Then we
 - `DATE.xlsx` contains the three monthly weather worksheets.
 - `Project_Checklist.md` contains the course project checklist.
 - `WiP_Presentation/` holds our work-in-progress presentation materials.
+- `WiP_Presentation.html` is our work-in-progress presentation.
+- `R_Presentation.qmd` contains our R code and presentation content.
 
 ## Authors
 
