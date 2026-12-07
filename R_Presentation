@@ -1,0 +1,1072 @@
+---
+title: "Seasonal Weather Patterns<br>in Philadelphia<br>2016–2025"
+subtitle: "STAT 184   -   Team 6"
+authors:
+  - "Esther Zhang"
+  - "Hao-Yuan Lai"
+format: 
+  revealjs:
+    embed-resources: true
+    theme: simple
+    transition: fade
+    width: 1280
+    height: 720
+---
+
+<!-- You can customize the revealjs options. I've attempted to highlight some of the keywords to help you. Check out the Reveal JS Quarto guide for more details, options, and examples: https://quarto.org/docs/presentations/revealjs/ Delete this comment when you're finished with it. -->
+
+## Context
+
+<!-- Provide some information about your context and data here. -->
+
+```{r}
+#| label: load-packages
+#| include: false
+
+# Load the packages we need.
+# 加载需要使用的包。
+
+library(tidyverse)
+library(readxl)
+library(knitr)
+```
+
+```{r}
+#| label: import-data
+#| include: false
+
+# The data are stored in three Excel worksheets.
+# 原始数据存储在三个Excel工作表中。
+
+# Read the precipitation data.
+# 读取第一个工作表：月总降水量，单位为英寸。
+
+precipitation <- read_excel(
+  "DATE.xlsx",
+  sheet = 1
+)
+
+# Read the temperature data.
+# 读取第二个工作表：月平均气温，单位为华氏度。
+
+temperature <- read_excel(
+  "DATE.xlsx",
+  sheet = 2
+)
+
+# Read the relative humidity data.
+# 读取第三个工作表：月平均相对湿度。
+
+humidity <- read_excel(
+  "DATE.xlsx",
+  sheet = 3
+)
+
+# Check the columns and data types.
+# 检查三个工作表的变量和数据类型。
+
+str(precipitation)
+
+str(temperature)
+
+str(humidity)
+
+# Check the number of rows.
+# 检查每个工作表的行数。
+# 每个工作表应该有10行，分别代表10年。
+
+nrow(precipitation)
+
+nrow(temperature)
+
+nrow(humidity)
+```
+
+```{r}
+#| label: reshape-data
+#| include: false
+
+# Put each month on its own row.
+# 将气温数据从宽格式转换成长格式。
+# 原来每行代表一年，转换后每行代表一个月。
+
+temperature_long <- temperature |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Temperature"
+  )
+
+# Do the same for precipitation.
+# 将降水量数据从宽格式转换成长格式。
+
+precipitation_long <- precipitation |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Precipitation"
+  )
+
+# Do the same for relative humidity.
+# 将相对湿度数据从宽格式转换成长格式。
+
+humidity_long <- humidity |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Humidity"
+  ) |>
+  mutate(
+
+    # Change humidity to a percentage.
+    # 将Excel中的小数转换为百分数。
+    # 例如0.545转换为54.5。
+
+    Humidity = Humidity * 100
+  )
+
+# Each dataset should have 120 rows.
+# 转换后每个数据表应该有120行。
+
+nrow(temperature_long)
+
+nrow(precipitation_long)
+
+nrow(humidity_long)
+```
+
+```{r}
+#| label: combine-data
+#| include: false
+
+# Match temperature and precipitation by year and month.
+# 根据年份和月份合并气温与降水量数据。
+
+weather <- temperature_long |>
+  left_join(
+    precipitation_long,
+    by = c("Year", "Month")
+  )
+
+# Add the humidity data.
+# 根据年份和月份加入相对湿度数据。
+
+weather <- weather |>
+  left_join(
+    humidity_long,
+    by = c("Year", "Month")
+  )
+
+# Check the combined dataset.
+# 检查合并后的数据结构。
+
+str(weather)
+
+# Check if we still have 120 rows.
+# 检查合并后是否仍然有120行。
+
+nrow(weather)
+
+# Look at the summary of each variable.
+# 查看每个变量的基本统计结果。
+
+summary(weather)
+```
+
+```{r}
+#| label: create-season
+#| include: false
+
+# Add a season column.
+# 根据月份创建季节变量。
+
+weather <- weather |>
+  mutate(
+    Season = case_when(
+
+      # Spring: March, April and May.
+      # 春季：3月、4月、5月。
+
+      Month == "Mar" |
+        Month == "Apr" |
+        Month == "May" ~ "Spring",
+
+      # Summer: June, July and August.
+      # 夏季：6月、7月、8月。
+
+      Month == "Jun" |
+        Month == "Jul" |
+        Month == "Aug" ~ "Summer",
+
+      # Fall: September, October and November.
+      # 秋季：9月、10月、11月。
+
+      Month == "Sep" |
+        Month == "Oct" |
+        Month == "Nov" ~ "Fall",
+
+      # Winter: December, January and February.
+      # 冬季：12月、1月、2月。
+
+      Month == "Dec" |
+        Month == "Jan" |
+        Month == "Feb" ~ "Winter"
+    )
+  )
+
+# Put the columns in order.
+# 调整变量的排列顺序。
+
+weather <- weather |>
+  select(
+    Year,
+    Month,
+    Season,
+    Temperature,
+    Precipitation,
+    Humidity
+  )
+
+# Check the new table.
+# 检查整理后的数据。
+
+str(weather)
+
+summary(weather)
+```
+
+```{r}
+#| label: check-data
+#| include: false
+
+# Check if each year has 12 months.
+# 检查每一年是否都有12个月的数据。
+
+year_check <- weather |>
+  group_by(Year) |>
+  summarize(
+    Months = n()
+  )
+
+# Find years with fewer or more than 12 months.
+# 检查是否有年份的观测数量不是12。
+
+incomplete_years <- year_check |>
+  filter(
+    Months != 12
+  )
+
+# Check for duplicate months.
+# 检查同一年份是否有重复的月份。
+
+duplicate_check <- weather |>
+  group_by(Year, Month) |>
+  summarize(
+    Observations = n()
+  ) |>
+  filter(
+    Observations > 1
+  )
+
+# Count the months in each season.
+# 检查每个季节的观测数量。
+# 每个季节有3个月，10年应该有30个观测值。
+
+season_check <- weather |>
+  group_by(Season) |>
+  summarize(
+    Months = n()
+  )
+
+# Check for missing values.
+# 检查气温、降水量、湿度和季节是否存在缺失值。
+
+missing_check <- weather |>
+  summarize(
+    Missing_Temperature = sum(is.na(Temperature)),
+    Missing_Precipitation = sum(is.na(Precipitation)),
+    Missing_Humidity = sum(is.na(Humidity)),
+    Missing_Season = sum(is.na(Season))
+  )
+
+# Check for negative precipitation values.
+# 检查是否存在不合理的负降水量。
+
+precipitation_check <- weather |>
+  filter(
+    Precipitation < 0
+  )
+
+# Humidity should be between 0 and 100.
+# 检查相对湿度是否超出0到100的范围。
+
+humidity_check <- weather |>
+  filter(
+    Humidity < 0 |
+      Humidity > 100
+  )
+
+# Check the results.
+# 查看数据检查结果。
+
+year_check
+
+incomplete_years
+
+duplicate_check
+
+season_check
+
+missing_check
+
+precipitation_check
+
+humidity_check
+```
+
+<!-- 研究背景和研究问题 -->
+
+**Our Research Questions**
+
+- How does weather change across the four seasons in Philadelphia?
+- Do these patterns repeat each year?
+
+<!-- 费城的天气在四个季节之间有什么变化？ -->
+
+<!-- 这些天气规律是否每年都会重复出现？ -->
+
+**Our Data**
+
+- Philadelphia International Airport (PHL)
+- January 2016 to December 2025
+- 120 monthly observations
+- Temperature (°F), precipitation (inches), and relative humidity (%)
+
+<!-- 数据来自费城国际机场。 -->
+
+<!-- 研究时间为2016年1月至2025年12月。 -->
+
+<!-- 共120个月，每个季节有30个观测值。 -->
+
+<!-- 三个变量分别是气温、降水量和相对湿度。 -->
+
+## An Insight
+
+<!-- Give an insight your group has developed about the data and context as a result of your work. -->
+
+<!-- Here is an example of a plot on the slide. -->
+
+```{r}
+#| label: fig-test
+#| eval: false
+#| include: false
+#| fig-cap: "Example Plot"
+
+# Original template option:
+# #| fig-alt: !expr get_alt_text(get_last_plot())
+
+library(ggplot2)
+data(diamonds)
+ggplot(
+  data = diamonds,
+  mapping = aes(x = clarity, y = price)
+) +
+  geom_boxplot() +
+  labs(
+    x = "Clarity",
+    y = "Price (USD)",
+    alt = "Side-by-side box plots of diamond price by clarity classification."
+  ) +
+  theme_bw()
+
+```
+
+```{r}
+#| label: temperature-summary
+#| include: false
+
+# Summarize temperature by season.
+# 按照季节计算气温的描述性统计。
+
+temperature_summary <- weather |>
+  group_by(Season) |>
+  summarize(
+
+    # Count the months.
+    # 计算每个季节的观测数量。
+
+    Months = n(),
+
+    # Find the average temperature.
+    # 计算月平均气温的算术平均值。
+
+    Average = sum(Temperature) / n(),
+
+    # Find the lowest temperature.
+    # 找出最低月平均气温。
+
+    Minimum = min(Temperature),
+
+    # Find the first quartile.
+    # 计算第一四分位数。
+
+    Q1 = quantile(
+      Temperature,
+      probs = 0.25
+    ),
+
+    # Find the median temperature.
+    # 计算气温中位数。
+
+    Median = median(Temperature),
+
+    # Find the third quartile.
+    # 计算第三四分位数。
+
+    Q3 = quantile(
+      Temperature,
+      probs = 0.75
+    ),
+
+    # Find the highest temperature.
+    # 找出最高月平均气温。
+
+    Maximum = max(Temperature)
+  )
+
+# Calculate the range and IQR.
+# 计算极差和四分位距。
+
+temperature_summary <- temperature_summary |>
+  mutate(
+    Range = Maximum - Minimum,
+    IQR = Q3 - Q1
+  )
+
+# Check the results.
+# 查看四个季节的气温统计结果。
+
+temperature_summary
+```
+
+```{r}
+#| label: temperature-table
+#| include: false
+
+# Make a temperature summary table.
+# 制作四季气温统计表格。
+# 暂时不在WIP中显示，保留给Final Report。
+
+temperature_table <- temperature_summary |>
+  select(
+    Season,
+    Months,
+    Average,
+    Minimum,
+    Median,
+    Maximum,
+    IQR
+  )
+
+# Show two decimal places.
+# 将统计结果保留两位小数。
+
+kable(
+  temperature_table,
+  digits = 2,
+  caption = "Seasonal Summary of Monthly Average Temperatures (°F), 2016–2025"
+)
+```
+
+```{r}
+#| label: yearly-temperature
+#| include: false
+
+# Summarize temperature by year.
+# 按照年份计算气温统计数据。
+
+yearly_temperature <- weather |>
+  group_by(Year) |>
+  summarize(
+    Average = sum(Temperature) / n(),
+    Minimum = min(Temperature),
+    Median = median(Temperature),
+    Maximum = max(Temperature)
+  )
+
+# Find the warmest month each year.
+# 找出每一年月平均气温最高的月份。
+
+warmest_month <- weather |>
+  group_by(Year) |>
+  filter(
+    Temperature == max(Temperature)
+  ) |>
+  select(
+    Year,
+    Month,
+    Season,
+    Temperature
+  )
+
+# Count how often each month was the warmest.
+# 统计每个月成为全年最热月份的次数。
+
+temperature_count <- warmest_month |>
+  group_by(Month) |>
+  summarize(
+    Frequency = n()
+  )
+
+# Find the coldest month each year.
+# 找出每一年月平均气温最低的月份。
+
+coldest_month <- weather |>
+  group_by(Year) |>
+  filter(
+    Temperature == min(Temperature)
+  ) |>
+  select(
+    Year,
+    Month,
+    Season,
+    Temperature
+  )
+
+# Count how often each month was the coldest.
+# 统计每个月成为全年最冷月份的次数。
+
+coldest_count <- coldest_month |>
+  group_by(Month) |>
+  summarize(
+    Frequency = n()
+  )
+
+# Check the results.
+# 查看年度气温分析结果。
+
+yearly_temperature
+
+warmest_month
+
+temperature_count
+
+coldest_month
+
+coldest_count
+```
+
+```{r}
+#| label: fig-yearly-temperature
+#| include: false
+#| fig-width: 10
+#| fig-height: 5
+#| fig-cap: "Mean of monthly average temperatures at PHL, 2016–2025."
+#| fig-alt: "A line graph comparing the mean of twelve monthly average temperatures for each year from 2016 through 2025."
+
+# Make a line graph for temperature.
+# 制作年度气温变化折线图。
+# 暂时不在WIP中展示，保留给Final Report。
+
+ggplot(
+  data = yearly_temperature,
+  mapping = aes(
+    x = Year,
+    y = Average
+  )
+) +
+
+  # Connect the yearly averages.
+  # 使用折线连接每年的平均值。
+
+  geom_line(
+    color = "steelblue"
+  ) +
+
+  # Add a point for each year.
+  # 为每一年的数据添加一个点。
+
+  geom_point(
+    color = "steelblue",
+    size = 3
+  ) +
+
+  # Add the title and axis labels.
+  # 添加图表标题和坐标轴名称。
+
+  labs(
+    title = "Average Monthly Temperature by Year",
+    x = "Year",
+    y = "Mean of Monthly Temperatures (°F)",
+    alt = "A line graph showing changes in average monthly temperatures across ten years."
+  ) +
+
+  theme_bw()
+```
+
+<!-- 第一项研究发现：四季气温的差异。 -->
+
+**How does temperature change across seasons?**
+
+```{r}
+#| label: fig-temperature
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 3.3
+#| fig-cap: "Monthly average temperatures by season at PHL, 2016–2025."
+#| fig-alt: "Four boxplots compare monthly average temperatures. Summer has the highest median at about 78 degrees Fahrenheit. Winter has the lowest at about 39 degrees Fahrenheit. Spring and fall have overlapping distributions."
+
+# Compare temperatures across the four seasons.
+# 比较四个季节的月平均气温分布。
+
+ggplot(
+  data = weather,
+
+  # Put season on the x-axis.
+  # Put temperature on the y-axis.
+  # 横轴为季节，纵轴为月平均气温。
+
+  mapping = aes(
+    x = Season,
+    y = Temperature
+  )
+) +
+
+  # Make a boxplot for each season.
+  # 为每个季节绘制气温箱线图。
+
+  geom_boxplot(
+    fill = "lightblue",
+    color = "black"
+  ) +
+
+  # Add the axis labels and alt text.
+  # 添加坐标轴名称、温度单位和替代文本。
+
+  labs(
+    x = "Season",
+    y = "Average Temperature (°F)",
+    alt = "Summer has the highest median temperature. Winter has the lowest. Spring and fall overlap."
+  ) +
+
+  # Use a white background.
+  # 使用白色背景并调整字体大小。
+
+  theme_bw(
+    base_size = 14
+  )
+```
+
+::: {.smaller}
+
+- Summer had the highest median (77.9°F). Winter had the lowest (38.7°F).
+- July was the warmest month in 8 out of 10 years.
+
+:::
+
+<!-- 夏季气温中位数最高，为77.9华氏度。 -->
+
+<!-- 冬季气温中位数最低，为38.7华氏度。 -->
+
+<!-- 春季和秋季的气温分布存在重叠。 -->
+
+<!-- 十年中有八年的最热月份是七月。 -->
+
+<!-- 2018年和2021年的最热月份是八月。 -->
+
+## Additional Insight
+
+<!-- You may have additional insights but don't go crazy. Remember you only have ~5 minutes. -->
+
+```{r}
+#| label: precipitation-summary
+#| include: false
+
+# Summarize precipitation by season.
+# 按照季节计算降水量的描述性统计。
+
+precipitation_summary <- weather |>
+  group_by(Season) |>
+  summarize(
+
+    # Count the months.
+    # 计算每个季节的观测数量。
+
+    Months = n(),
+
+    # Find the average monthly precipitation.
+    # 计算平均月降水量。
+
+    Average = sum(Precipitation) / n(),
+
+    # Find the lowest monthly total.
+    # 找出最低月降水量。
+
+    Minimum = min(Precipitation),
+
+    # Find the first quartile.
+    # 计算第一四分位数。
+
+    Q1 = quantile(
+      Precipitation,
+      probs = 0.25
+    ),
+
+    # Find the median.
+    # 计算月降水量中位数。
+
+    Median = median(Precipitation),
+
+    # Find the third quartile.
+    # 计算第三四分位数。
+
+    Q3 = quantile(
+      Precipitation,
+      probs = 0.75
+    ),
+
+    # Find the highest monthly total.
+    # 找出最高月降水量。
+
+    Maximum = max(Precipitation)
+  )
+
+# Calculate the range and IQR.
+# 计算降水量的极差和四分位距。
+
+precipitation_summary <- precipitation_summary |>
+  mutate(
+    Range = Maximum - Minimum,
+    IQR = Q3 - Q1
+  )
+
+# Check the results.
+# 查看降水量统计结果。
+
+precipitation_summary
+```
+
+```{r}
+#| label: precipitation-table
+#| include: false
+
+# Make a precipitation summary table.
+# 制作四季降水量统计表格。
+# 暂时不在WIP中展示，保留给Final Report。
+
+precipitation_table <- precipitation_summary |>
+  select(
+    Season,
+    Months,
+    Average,
+    Minimum,
+    Median,
+    Maximum,
+    IQR
+  )
+
+# Show two decimal places.
+# 将统计结果保留两位小数。
+
+kable(
+  precipitation_table,
+  digits = 2,
+  caption = "Seasonal Summary of Monthly Precipitation (inches), 2016–2025"
+)
+```
+
+```{r}
+#| label: yearly-precipitation
+#| include: false
+
+# Summarize precipitation by year.
+# 按照年份计算降水量统计数据。
+
+yearly_precipitation <- weather |>
+  group_by(Year) |>
+  summarize(
+
+    # Find the total precipitation for each year.
+    # 计算每年的总降水量。
+
+    Total = sum(Precipitation),
+
+    # Find the average monthly precipitation.
+    # 计算每年的平均月降水量。
+
+    Average = sum(Precipitation) / n(),
+
+    Minimum = min(Precipitation),
+
+    Median = median(Precipitation),
+
+    Maximum = max(Precipitation)
+  )
+
+# Find the wettest month each year.
+# 找出每一年降水量最多的月份。
+
+wettest_month <- weather |>
+  group_by(Year) |>
+  filter(
+    Precipitation == max(Precipitation)
+  ) |>
+  select(
+    Year,
+    Month,
+    Season,
+    Precipitation
+  )
+
+# Count how often each month was the wettest.
+# 统计每个月成为全年降水量最多月份的次数。
+
+precipitation_count <- wettest_month |>
+  group_by(Month) |>
+  summarize(
+    Frequency = n()
+  )
+
+# Find the driest month each year.
+# 找出每一年降水量最少的月份。
+
+driest_month <- weather |>
+  group_by(Year) |>
+  filter(
+    Precipitation == min(Precipitation)
+  ) |>
+  select(
+    Year,
+    Month,
+    Season,
+    Precipitation
+  )
+
+# Count how often each month was the driest.
+# 统计每个月成为全年降水量最少月份的次数。
+
+driest_count <- driest_month |>
+  group_by(Month) |>
+  summarize(
+    Frequency = n()
+  )
+
+# Check the results.
+# 查看年度降水量分析结果。
+
+yearly_precipitation
+
+wettest_month
+
+precipitation_count
+
+driest_month
+
+driest_count
+```
+
+```{r}
+#| label: fig-yearly-precipitation
+#| include: false
+#| fig-width: 10
+#| fig-height: 5
+#| fig-cap: "Annual precipitation totals at PHL, 2016–2025."
+#| fig-alt: "A line graph comparing annual precipitation totals in inches at Philadelphia International Airport from 2016 through 2025."
+
+# Make a line graph for yearly precipitation.
+# 制作年度总降水量变化折线图。
+# 暂时不在WIP中展示，保留给Final Report。
+
+ggplot(
+  data = yearly_precipitation,
+  mapping = aes(
+    x = Year,
+    y = Total
+  )
+) +
+
+  # Connect the yearly totals.
+  # 使用折线连接每年的总降水量。
+
+  geom_line(
+    color = "darkgreen"
+  ) +
+
+  # Add a point for each year.
+  # 为每一年的降水量添加一个点。
+
+  geom_point(
+    color = "darkgreen",
+    size = 3
+  ) +
+
+  # Add the title and axis labels.
+  # 添加图表标题和坐标轴名称。
+
+  labs(
+    title = "Annual Precipitation Totals",
+    x = "Year",
+    y = "Annual Precipitation (inches)",
+    alt = "A line graph showing changes in annual precipitation totals across ten years."
+  ) +
+
+  theme_bw()
+```
+
+<!-- 第二项研究发现：四季降水量的差异。 -->
+
+**How does precipitation change across seasons?**
+
+```{r}
+#| label: fig-precipitation
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 3.3
+#| fig-cap: "Monthly precipitation totals by season at PHL, 2016–2025."
+#| fig-alt: "Four boxplots show monthly precipitation totals. Spring and summer have similar medians near four inches. Fall has the lowest median at 2.82 inches and the highest monthly total at 9.76 inches."
+
+# Compare precipitation across the four seasons.
+# 比较四个季节的月降水量分布。
+
+ggplot(
+  data = weather,
+
+  # Put season on the x-axis.
+  # Put precipitation on the y-axis.
+  # 横轴为季节，纵轴为月总降水量。
+
+  mapping = aes(
+    x = Season,
+    y = Precipitation
+  )
+) +
+
+  # Make a boxplot for each season.
+  # 为每个季节绘制降水量箱线图。
+
+  geom_boxplot(
+    fill = "lightgreen",
+    color = "black"
+  ) +
+
+  # Add the axis labels and alt text.
+  # 添加坐标轴名称、降水量单位和替代文本。
+
+  labs(
+    x = "Season",
+    y = "Monthly Precipitation (inches)",
+    alt = "Fall has the lowest median precipitation but the highest individual monthly total. The four distributions overlap."
+  ) +
+
+  # Use a white background.
+  # 使用白色背景并调整字体大小。
+
+  theme_bw(
+    base_size = 14
+  )
+```
+
+::: {.smaller}
+
+- Spring and summer had similar medians (3.94 and 3.99 inches).
+- Fall had the lowest median (2.82 inches) but the highest monthly total (9.76 inches).
+
+:::
+
+<!-- 春季和夏季的降水量中位数非常接近。 -->
+
+<!-- 秋季降水量中位数最低，为2.82英寸。 -->
+
+<!-- 但是最高的单月降水量也出现在秋季，为9.76英寸。 -->
+
+<!-- 最高月降水量出现在2018年9月。 -->
+
+<!-- 十年中，降水量最多的月份分布在八个不同月份。 -->
+
+<!-- 五月成为全年降水最多月份的次数是三次。 -->
+
+## Current Challenge
+
+<!-- Describe a current challenge you're wrestling with and would like to hear some ideas from your peers about how to tackle. -->
+
+```{r}
+#| label: humidity-analysis
+#| include: false
+
+# -----------------------------------------
+# Relative Humidity
+# 相对湿度分析
+# Hao-Yuan Lai
+# -----------------------------------------
+
+# Calculate humidity statistics by season.
+# 计算四个季节的相对湿度统计数据。
+
+# Make a humidity summary table.
+# 制作湿度统计表格。
+
+# Make a boxplot for relative humidity.
+# 制作四季相对湿度箱线图。
+
+# Compare humidity across the ten years.
+# 比较十年间的湿度变化。
+
+# Look at humidity and precipitation together.
+# 探索相对湿度和降水量之间的关系。
+
+# -----------------------------------------
+# To be completed
+# 待完成
+# -----------------------------------------
+```
+
+<!-- 目前遇到的数据处理问题。 -->
+
+**Our Challenge**
+
+We had three Excel worksheets and needed to combine them.
+
+<!-- 我们需要将三个Excel工作表合并成一个数据集。 -->
+
+**How We Solved It**
+
+- `readxl` to import the data.
+- `pivot_longer()` to reshape the data.
+- `left_join()` to match years and months.
+
+<!-- 使用readxl读取Excel。 -->
+
+<!-- 使用pivot_longer转换数据格式。 -->
+
+<!-- 使用left_join根据年份和月份进行合并。 -->
+
+**Next Steps**
+
+- Compare humidity across seasons.
+- Explore humidity and precipitation together.
+
+<!-- 比较四个季节的相对湿度。 -->
+
+<!-- 探索湿度和降水量之间的关系。 -->
+
+## References
+
+<!-- This is where you can put reference information for where you got your data. You do not need to spend any of your presentation time on this slide. If you cited any other published work in your presentation, include those references here as well. -->
+
+Iowa Environmental Mesonet (IEM).
+
+Iowa State University.
+
+[PHL Monthly Summaries](https://mesonet.agron.iastate.edu/sites/monthlysum.php?station=PHL&network=PA_ASOS)
+
+Philadelphia International Airport (PHL).
+
+January 2016 – December 2025.
+
+- Precipitation Totals (inches)
+- Average Daily Temperature (°F)
+- Average Relative Humidity (%)
