@@ -1,0 +1,172 @@
+library(readxl)
+library(dplyr)
+library(tidyr)
+
+# Function to read DATE.xlsx, reshape to long format, assign seasons, and run Task 1
+analyze_humidity_from_excel <- function(file_path = file.choose(), sheet = 1) {
+  
+  # 1. Read the Excel sheet
+  raw_df <- read_excel(file_path, sheet = sheet)
+  
+  # 2. Reshape from wide (Jan-Dec) to long format and classify into meteorological seasons
+  long_df <- raw_df 
+    pivot_longer(
+      cols = Jan:Dec,
+      names_to = "Month",
+      values_to = "Humidity"
+    ) 
+    mutate(
+      # Clean any stray symbols/text and convert to numeric
+      Humidity = as.numeric(gsub("[^0-9.]", "", as.character(Humidity))) * 100,
+      Season = case_when(
+        Month c("Mar", "Apr", "May") ~ "Spring",
+        Month c("Jun", "Jul", "Aug") ~ "Summer",
+        Month c("Sep", "Oct", "Nov") ~ "Fall",
+        Month c("Dec", "Jan", "Feb") ~ "Winter"
+      ),
+      Season = factor(Season, levels = c("Spring", "Summer", "Fall", "Winter"))
+    )
+  
+  # 3. Calculate Task 1 summary statistics by Season
+  summary_table <- long_df 
+    group_by(Season) 
+    summarize(
+      Mean   = round(mean(Humidity, na.rm = TRUE), 2),
+      Median = round(median(Humidity, na.rm = TRUE), 2),
+      Min    = round(min(Humidity, na.rm = TRUE), 2),
+      Max    = round(max(Humidity, na.rm = TRUE), 2),
+      Q1     = round(quantile(Humidity, 0.25, na.rm = TRUE), 2),
+      Q3     = round(quantile(Humidity, 0.75, na.rm = TRUE), 2),
+      Range  = round(max(Humidity, na.rm = TRUE) - min(Humidity, na.rm = TRUE), 2),
+      IQR    = round(IQR(Humidity, na.rm = TRUE), 2),
+      .groups = "drop"
+    )
+  
+  return(summary_table)
+}
+
+# Run the function (make sure DATE.xlsx is in your R working directory)
+humidity_stats <- analyze_humidity_from_excel(file.choose(), sheet = 3)
+print(humidity_stats)
+
+library(knitr)
+library(dplyr)
+
+# Format values with "%" signs for presentation (optional, or keep numeric with units in column headers)
+humidity_table_formatted <- humidity_stats 
+  rename(
+    `Mean (%)`   = Mean,
+    `Median (%)` = Median,
+    `Min (%)`    = Min,
+    `Max (%)`    = Max,
+    `Q1 (%)`     = Q1,
+    `Q3 (%)`     = Q3,
+    `Range (%)`  = Range,
+    `IQR (%)`    = IQR
+  )
+
+# Render the Task 2 table using kable()
+kable(
+  humidity_table_formatted,
+  digits = 2,
+  align = "lcccccccc",
+  caption = "Seasonal Summary Statistics of Relative Humidity (%) in Philadelphia (2016–2025)"
+)
+
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Read sheet 3 from DATE.xlsx and reshape into long format
+humidity_long <- read_excel(file.choose(), sheet = 3) 
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Humidity"
+  ) 
+  mutate(
+    Humidity = as.numeric(gsub("[^0-9.]", "", as.character(Humidity))) * 100,
+    Season = case_when(
+      Month c("Mar", "Apr", "May") ~ "Spring",
+      Month c("Jun", "Jul", "Aug") ~ "Summer",
+      Month c("Sep", "Oct", "Nov") ~ "Fall",
+      Month c("Dec", "Jan", "Feb") ~ "Winter"
+    ),
+    Season = factor(Season, levels = c("Spring", "Summer", "Fall", "Winter"))
+  )
+
+# Plot Task 3 Boxplot
+ggplot(humidity_long, aes(x = Season, y = Humidity, fill = Season)) +
+  geom_boxplot(alpha = 0.8, outlier.shape = 16, outlier.size = 2.5) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Seasonal Distribution of Relative Humidity in Philadelphia (2016–2025)",
+    x = "Season",
+    y = "Relative Humidity (%)"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+
+library(dplyr)
+library(ggplot2)
+
+# Calculate annual average relative humidity for 2016–2025
+annual_humidity <- humidity_long 
+  group_by(Year)
+  summarize(
+    Mean_Humidity = mean(Humidity, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Plot Task 4 Line Chart
+ggplot(annual_humidity, aes(x = Year, y = Mean_Humidity)) +
+  geom_line(color = "#2b8cbe", linewidth = 1.1) +
+  geom_point(color = "#08589e", size = 3) +
+  scale_x_continuous(breaks = 2016:2025) +
+  labs(
+    title = "Annual Average Relative Humidity in Philadelphia (2016–2025)",
+    x = "Year",
+    y = "Annual Average Relative Humidity (%)"
+  ) +
+  theme_minimal(base_size = 12)
+
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Read Precipitation (sheet 1) and Humidity (sheet 3) from DATE.xlsx
+precip_long <- read_excel(file.choose(), sheet = 1) 
+  pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Precipitation") 
+  mutate(Precipitation = as.numeric(gsub("[^0-9.]", "", as.character(Precipitation))))
+
+humidity_long <- read_excel(file.choose(), sheet = 3) 
+  pivot_longer(cols = Jan:Dec, names_to = "Month", values_to = "Humidity") 
+  mutate(Humidity = as.numeric(gsub("[^0-9.]", "", as.character(Humidity))) * 100)
+
+# Join both variables by Year and Month
+combined_hp <- inner_join(humidity_long, precip_long, by = c("Year", "Month"))
+
+# Plot Task 5 Scatter Plot
+ggplot(combined_hp, aes(x = Humidity, y = Precipitation)) +
+  geom_point(color = "#2b8cbe", alpha = 0.75, size = 2.5) +
+  geom_smooth(method = "lm", se = TRUE, color = "#d95f0e", linetype = "dashed") +
+  labs(
+    title = "Monthly Relative Humidity vs. Precipitation in Philadelphia (2016–2025)",
+    x = "Relative Humidity (%)",
+    y = "Monthly Precipitation (inches)"
+  ) +
+  theme_minimal(base_size = 12)
+
+
+1. Seasonal Distribution of Relative Humidity
+The seasonal boxplot compares monthly relative humidity across Spring, Summer, Fall, and Winter in Philadelphia from 2016 to 2025. Relative humidity is highest during Summer (median 66.25%, mean 66.21%) and Fall (median 66.40%, mean 66.13%), whereas Spring is the driest season overall with a median of 57.70% (mean 59.54%) and Winter falls in between with a median of 61.55% (mean 62.74%).
+In terms of spread and variability, Summer exhibits the most consistent moisture levels, with the smallest interquartile range (IQR = 3.88%, spanning from 63.88% to 67.75%) and narrowest overall range (14.7%). Conversely, Fall shows the widest total dispersion (range = 25.5%, from 55.3% to 80.8%) and high middle-50% spread (IQR = 7.30%), alongside Winter (IQR = 7.38%). Notably, Spring contains a single high outlier at 72.3% (recorded in May 2024), whereas Summer, Fall, and Winter display no statistical outliers beyond their whiskers.
+
+2. Ten-Year Annual Trend (2016–2025)
+The annual line chart demonstrates noticeable year-to-year fluctuations in Philadelphia's average relative humidity rather than a monotonic upward or downward trend over the decade. Annual mean humidity started at a ten-year low of approximately 60.2% in 2016, surged sharply to a decade peak of roughly 67.5% in 2018, and declined back to about 62.6% in 2019. Between 2020 and 2024, annual average humidity remained moderately stable within a 62.3% (a secondary dip in 2022) to 64.7% (in 2020 and 2023) band, before tapering to roughly 63.4% in 2025.
+
+3. Relationship Between Relative Humidity and Monthly Precipitation
+The scatter plot and linear regression line examine how monthly relative humidity relates to monthly precipitation (in inches) across all 120 months from 2016 to 2025. The upward-sloping dashed trend line indicates a moderate positive linear relationship: wetter months generally correspond to higher relative humidity, with predicted monthly precipitation rising from approximately 1.7 inches at 51% humidity to roughly 6.2 inches at 81% humidity.
+At the same time, substantial vertical dispersion around the regression line shows that relative humidity alone does not fully determine monthly rainfall totals. For instance, months around 67%–71% humidity experienced both very dry conditions under 1.0 inch and heavy rainfall above 8.0–9.0 inches. An extreme upper-right observation stands out at roughly 80.8% relative humidity and 9.8 inches of precipitation (September 2018), illustrating how exceptionally wet months reinforce the positive association.
