@@ -13,11 +13,7 @@ format:
     height: 720
 ---
 
-<!-- You can customize the revealjs options. I've attempted to highlight some of the keywords to help you. Check out the Reveal JS Quarto guide for more details, options, and examples: https://quarto.org/docs/presentations/revealjs/ Delete this comment when you're finished with it. -->
-
 ## Context
-
-<!-- Provide some information about your context and data here. -->
 
 ```{r}
 #| label: load-packages
@@ -27,7 +23,7 @@ format:
 # 加载需要使用的包。
 
 library(tidyverse)
-library(readxl)
+library(openxlsx)
 library(knitr)
 ```
 
@@ -41,7 +37,7 @@ library(knitr)
 # Read the precipitation data.
 # 读取第一个工作表：月总降水量，单位为英寸。
 
-precipitation <- read_excel(
+precipitation <- read.xlsx(
   "DATE.xlsx",
   sheet = 1
 )
@@ -49,7 +45,7 @@ precipitation <- read_excel(
 # Read the temperature data.
 # 读取第二个工作表：月平均气温，单位为华氏度。
 
-temperature <- read_excel(
+temperature <- read.xlsx(
   "DATE.xlsx",
   sheet = 2
 )
@@ -57,7 +53,7 @@ temperature <- read_excel(
 # Read the relative humidity data.
 # 读取第三个工作表：月平均相对湿度。
 
-humidity <- read_excel(
+humidity <- read.xlsx(
   "DATE.xlsx",
   sheet = 3
 )
@@ -214,6 +210,17 @@ weather <- weather |>
     )
   )
 
+# Keep the same season order in every table and plot.
+# 统一所有表格和图中的季节顺序。
+
+weather <- weather |>
+  mutate(
+    Season = factor(
+      Season,
+      levels = c("Spring", "Summer", "Fall", "Winter")
+    )
+  )
+
 # Put the columns in order.
 # 调整变量的排列顺序。
 
@@ -350,36 +357,7 @@ humidity_check
 
 <!-- 三个变量分别是气温、降水量和相对湿度。 -->
 
-## An Insight
-
-<!-- Give an insight your group has developed about the data and context as a result of your work. -->
-
-<!-- Here is an example of a plot on the slide. -->
-
-```{r}
-#| label: fig-test
-#| eval: false
-#| include: false
-#| fig-cap: "Example Plot"
-
-# Original template option:
-# #| fig-alt: !expr get_alt_text(get_last_plot())
-
-library(ggplot2)
-data(diamonds)
-ggplot(
-  data = diamonds,
-  mapping = aes(x = clarity, y = price)
-) +
-  geom_boxplot() +
-  labs(
-    x = "Clarity",
-    y = "Price (USD)",
-    alt = "Side-by-side box plots of diamond price by clarity classification."
-  ) +
-  theme_bw()
-
-```
+## Temperature Summary {.smaller}
 
 ```{r}
 #| label: temperature-summary
@@ -451,11 +429,12 @@ temperature_summary
 
 ```{r}
 #| label: temperature-table
-#| include: false
+#| echo: false
+#| warning: false
+#| message: false
 
 # Make a temperature summary table.
 # 制作四季气温统计表格。
-# 暂时不在WIP中显示，保留给Final Report。
 
 temperature_table <- temperature_summary |>
   select(
@@ -556,9 +535,13 @@ coldest_month
 coldest_count
 ```
 
+## Yearly Temperature
+
 ```{r}
 #| label: fig-yearly-temperature
-#| include: false
+#| echo: false
+#| warning: false
+#| message: false
 #| fig-width: 10
 #| fig-height: 5
 #| fig-cap: "Mean of monthly average temperatures at PHL, 2016–2025."
@@ -566,7 +549,6 @@ coldest_count
 
 # Make a line graph for temperature.
 # 制作年度气温变化折线图。
-# 暂时不在WIP中展示，保留给Final Report。
 
 ggplot(
   data = yearly_temperature,
@@ -591,6 +573,11 @@ ggplot(
     size = 3
   ) +
 
+  # Show every year on the x-axis.
+  # 在横坐标上显示每一年。
+
+  scale_x_continuous(breaks = 2016:2025) +
+
   # Add the title and axis labels.
   # 添加图表标题和坐标轴名称。
 
@@ -605,6 +592,7 @@ ggplot(
 ```
 
 <!-- 第一项研究发现：四季气温的差异。 -->
+## Seasonal Temperature
 
 **How does temperature change across seasons?**
 
@@ -676,9 +664,8 @@ ggplot(
 
 <!-- 2018年和2021年的最热月份是八月。 -->
 
-## Additional Insight
 
-<!-- You may have additional insights but don't go crazy. Remember you only have ~5 minutes. -->
+## Precipitation Summary {.smaller}
 
 ```{r}
 #| label: precipitation-summary
@@ -750,11 +737,12 @@ precipitation_summary
 
 ```{r}
 #| label: precipitation-table
-#| include: false
+#| echo: false
+#| warning: false
+#| message: false
 
 # Make a precipitation summary table.
 # 制作四季降水量统计表格。
-# 暂时不在WIP中展示，保留给Final Report。
 
 precipitation_table <- precipitation_summary |>
   select(
@@ -776,6 +764,8 @@ kable(
   caption = "Seasonal Summary of Monthly Precipitation (inches), 2016–2025"
 )
 ```
+
+## Yearly Precipitation
 
 ```{r}
 #| label: yearly-precipitation
@@ -867,9 +857,12 @@ driest_month
 driest_count
 ```
 
+
 ```{r}
 #| label: fig-yearly-precipitation
-#| include: false
+#| echo: false
+#| warning: false
+#| message: false
 #| fig-width: 10
 #| fig-height: 5
 #| fig-cap: "Annual precipitation totals at PHL, 2016–2025."
@@ -877,7 +870,6 @@ driest_count
 
 # Make a line graph for yearly precipitation.
 # 制作年度总降水量变化折线图。
-# 暂时不在WIP中展示，保留给Final Report。
 
 ggplot(
   data = yearly_precipitation,
@@ -902,6 +894,11 @@ ggplot(
     size = 3
   ) +
 
+  # Show every year on the x-axis.
+  # 在横坐标上显示每一年。
+
+  scale_x_continuous(breaks = 2016:2025) +
+
   # Add the title and axis labels.
   # 添加图表标题和坐标轴名称。
 
@@ -916,6 +913,8 @@ ggplot(
 ```
 
 <!-- 第二项研究发现：四季降水量的差异。 -->
+
+## Seasonal Precipitation
 
 **How does precipitation change across seasons?**
 
@@ -989,9 +988,7 @@ ggplot(
 
 <!-- 五月成为全年降水最多月份的次数是三次。 -->
 
-## Current Challenge
-
-<!-- Describe a current challenge you're wrestling with and would like to hear some ideas from your peers about how to tackle. -->
+## Humidity Summary {.smaller}
 
 ```{r}
 #| label: humidity-analysis
@@ -1005,57 +1002,221 @@ ggplot(
 
 # Calculate humidity statistics by season.
 # 计算四个季节的相对湿度统计数据。
+# Use the combined data. Humidity is already in percent.
+
+humidity_stats <- weather |>
+  group_by(Season) |>
+  summarize(
+    Mean   = round(mean(Humidity, na.rm = TRUE), 2),
+    Median = round(median(Humidity, na.rm = TRUE), 2),
+    Min    = round(min(Humidity, na.rm = TRUE), 2),
+    Max    = round(max(Humidity, na.rm = TRUE), 2),
+    Q1     = round(quantile(Humidity, 0.25, na.rm = TRUE), 2),
+    Q3     = round(quantile(Humidity, 0.75, na.rm = TRUE), 2),
+    Range  = round(max(Humidity, na.rm = TRUE) -
+                     min(Humidity, na.rm = TRUE), 2),
+    IQR    = round(IQR(Humidity, na.rm = TRUE), 2),
+    .groups = "drop"
+  )
+
+print(humidity_stats)
+```
+
+```{r}
+#| label: humidity-table
+#| echo: false
+#| warning: false
+#| message: false
 
 # Make a humidity summary table.
 # 制作湿度统计表格。
 
-# Make a boxplot for relative humidity.
-# 制作四季相对湿度箱线图。
+humidity_table_formatted <- humidity_stats |>
+  rename(
+    `Mean (%)`   = Mean,
+    `Median (%)` = Median,
+    `Min (%)`    = Min,
+    `Max (%)`    = Max,
+    `Q1 (%)`     = Q1,
+    `Q3 (%)`     = Q3,
+    `Range (pp)` = Range,
+    `IQR (pp)`   = IQR
+  )
+
+kable(
+  humidity_table_formatted,
+  digits = 2,
+  align = "lcccccccc",
+  caption = "Monthly relative humidity at PHL, 2016–2025 (pp = percentage points)."
+)
+```
+
+## Yearly Humidity
+
+```{r}
+#| label: fig-yearly-humidity
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 4.5
+#| fig-cap: "Annual means of monthly relative humidity at PHL, 2016–2025."
+#| fig-alt: "Annual humidity rose from 60.2 percent in 2016 to 67.5 percent in 2018 and ended at 63.4 percent in 2025."
 
 # Compare humidity across the ten years.
 # 比较十年间的湿度变化。
 
+annual_humidity <- weather |>
+  group_by(Year) |>
+  summarize(
+    Mean_Humidity = mean(Humidity, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+ggplot(annual_humidity, aes(x = Year, y = Mean_Humidity)) +
+  geom_line(color = "#2b8cbe", linewidth = 1.1) +
+  geom_point(color = "#08589e", size = 3) +
+  scale_x_continuous(breaks = 2016:2025) +
+  labs(
+    x = "Year",
+    y = "Annual Average Relative Humidity (%)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+<!--
+2. Ten-Year Annual Trend (2016–2025)
+The annual line chart demonstrates noticeable year-to-year fluctuations in Philadelphia's average relative humidity rather than a monotonic upward or downward trend over the decade. Annual mean humidity started at a ten-year low of approximately 60.2% in 2016, surged sharply to a decade peak of roughly 67.5% in 2018, and declined back to about 62.6% in 2019. Between 2020 and 2024, annual average humidity remained moderately stable within a 62.3% (a secondary dip in 2022) to 64.7% (in 2020) band, before tapering to roughly 63.4% in 2025.
+-->
+
+## Relative Humidity
+
+**How does relative humidity change across seasons?**
+
+<!-- 第三项研究发现：四季相对湿度的差异。 -->
+
+```{r}
+#| label: fig-humidity
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 3.3
+#| fig-cap: "Monthly relative humidity by season at PHL, 2016–2025."
+#| fig-alt: "Four boxplots show similar medians in summer and fall, near 66 percent. Spring has the lowest median at 57.70 percent and one high outlier. Summer has the smallest interquartile range."
+
+# Make a boxplot for relative humidity.
+# 制作四季相对湿度箱线图。
+
+ggplot(weather, aes(x = Season, y = Humidity, fill = Season)) +
+  geom_boxplot(alpha = 0.8, outlier.shape = 16, outlier.size = 2.5) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    x = "Season",
+    y = "Relative Humidity (%)",
+    alt = "Spring had the lowest median humidity. Summer and fall had similar medians."
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none")
+```
+
+::: {.smaller}
+
+- Summer and fall had similar medians (66.25% and 66.40%).
+- Spring had the lowest median (57.70%). Winter fell in between (61.55%).
+
+:::
+
+<!-- 夏季和秋季的相对湿度中位数接近，春季最低，冬季介于两者之间。 -->
+
+<!--
+1. Seasonal Distribution of Relative Humidity
+The seasonal boxplot compares monthly relative humidity across Spring, Summer, Fall, and Winter in Philadelphia from 2016 to 2025. Relative humidity is highest during Summer (median 66.25%, mean 66.21%) and Fall (median 66.40%, mean 66.13%), whereas Spring has the lowest relative humidity overall with a median of 57.70% (mean 59.54%) and Winter falls in between with a median of 61.55% (mean 62.74%).
+In terms of spread and variability, Summer exhibits the most consistent moisture levels, with the smallest interquartile range (IQR = 3.88 percentage points, spanning from 63.88% to 67.75%) and narrowest overall range (14.7 percentage points). Conversely, Fall shows the widest total dispersion (range = 25.5 percentage points, from 55.3% to 80.8%) and high middle-50% spread (IQR = 7.30 percentage points), alongside Winter (IQR = 7.38 percentage points). Notably, Spring contains a single high outlier at 72.3% (recorded in May 2024), whereas Summer, Fall, and Winter display no statistical outliers beyond their whiskers.
+-->
+
+## Humidity and Precipitation
+
+```{r}
+#| label: fig-humidity-precipitation
+#| echo: false
+#| warning: false
+#| message: false
+#| fig-width: 10
+#| fig-height: 4.5
+#| fig-cap: "Monthly relative humidity and precipitation at PHL, 2016–2025."
+#| fig-alt: "The points generally rise as humidity increases. September 2018 had 80.8 percent humidity and 9.76 inches of precipitation."
+
 # Look at humidity and precipitation together.
 # 探索相对湿度和降水量之间的关系。
 
-# -----------------------------------------
-# To be completed
-# 待完成
-# -----------------------------------------
+combined_hp <- weather |>
+  select(Year, Month, Humidity, Precipitation)
+
+ggplot(combined_hp, aes(x = Humidity, y = Precipitation)) +
+  geom_point(color = "#2b8cbe", alpha = 0.75, size = 2.5) +
+  labs(
+    x = "Relative Humidity (%)",
+    y = "Monthly Precipitation (inches)"
+  ) +
+  theme_minimal(base_size = 12)
 ```
 
-<!-- 目前遇到的数据处理问题。 -->
+<!--
+3. Relationship Between Relative Humidity and Monthly Precipitation
+The scatter plot shows monthly relative humidity and precipitation for 120 months from 2016 to 2025. Months with higher relative humidity generally had more precipitation.
+Monthly precipitation varied widely even at similar humidity levels. For instance, months around 67%–71% humidity experienced both very dry conditions under 1.0 inch and heavy rainfall above 8.0–9.0 inches. An extreme upper-right observation stands out at roughly 80.8% relative humidity and 9.8 inches of precipitation (September 2018), illustrating how exceptionally wet months reinforce the positive association.
+-->
 
-**Our Challenge**
 
-We had three Excel worksheets and needed to combine them.
+## Challenges We Faced
 
-<!-- 我们需要将三个Excel工作表合并成一个数据集。 -->
+<!-- 我们曾经遇到的挑战。 -->
 
-**How We Solved It**
+**Finding the Right Data**
 
-- `readxl` to import the data.
-- `pivot_longer()` to reshape the data.
-- `left_join()` to match years and months.
+- We changed our topic several times based on the available data.
+- We also looked for different datasets as our topic changed.
 
-<!-- 使用readxl读取Excel。 -->
+<!-- 寻找合适的数据并不容易。 -->
+<!-- 我们根据找到的数据多次调整研究主题。 -->
+<!-- 同时也根据研究主题重新寻找合适的数据。 -->
 
-<!-- 使用pivot_longer转换数据格式。 -->
+**Reading Excel Files**
 
-<!-- 使用left_join根据年份和月份进行合并。 -->
+- We were unsure how to read Excel files directly into R.
+- Our professor recommended `openxlsx`. We used it to read all three worksheets.
 
-**Next Steps**
+<!-- 我们最初不确定如何直接在R中读取Excel文件。 -->
+<!-- 我们询问了教授，教授推荐使用openxlsx包。 -->
 
-- Compare humidity across seasons.
-- Explore humidity and precipitation together.
+## Challenges We Faced (Continued) {.smaller}
 
-<!-- 比较四个季节的相对湿度。 -->
+<!-- 我们曾经遇到的其他挑战。 -->
 
-<!-- 探索湿度和降水量之间的关系。 -->
+**Combining Our Work**
+
+- We worked on different parts of the project separately.
+- We had to combine our tables and code into one Quarto file.
+
+<!-- 我们两个人分别完成了不同部分的工作。 -->
+<!-- 我们需要将各自制作的表格和代码整合到同一个Quarto文件中。 -->
+
+**Comparing Seasonal Patterns**
+
+- Comparing the four seasons was straightforward.
+- It was harder to check if the same patterns repeated every year.
+
+<!-- 比较四个季节的差异相对简单。 -->
+<!-- 更困难的是判断这些季节性规律是否每年都会重复出现。 -->
+
+**Current Progress**
+
+Our presentation is almost complete. We have no major challenges at this point.
+
+<!-- 目前我们的演示文稿已基本完成，暂时没有遇到其他主要困难。 -->
 
 ## References
-
-<!-- This is where you can put reference information for where you got your data. You do not need to spend any of your presentation time on this slide. If you cited any other published work in your presentation, include those references here as well. -->
 
 Iowa Environmental Mesonet (IEM).
 
