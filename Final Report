@@ -1,0 +1,912 @@
+---
+title: "**Seasonal Weather Patterns in Philadelphia, 2016–2025**"
+subtitle: "STAT 184 | Team 6 | Final Project Report"
+author:
+  - Esther Zhang
+  - Hao-Yuan Lai
+date: "2026-12-16"
+lang: en
+format:
+  pdf:
+    documentclass: article
+    pdf-engine: lualatex
+    pdf-standard: ua-2
+    toc: false
+    number-sections: true
+    fontsize: 11pt
+    geometry: margin=0.9in
+    include-in-header:
+      text: |
+        \makeatletter
+        \AddToHook{cmd/@maketitle/before}{\let\LARGE\huge}
+        \makeatother
+
+execute:
+  echo: false
+  warning: false
+  message: false
+
+references:
+  - id: iem-monthly
+    type: webpage
+    author:
+      - literal: Iowa Environmental Mesonet
+    title: "Monthly Summaries: Philadelphia International Airport (PHL)"
+    publisher: Iowa State University
+    URL: "https://mesonet.agron.iastate.edu/sites/monthlysum.php?station=PHL&network=PA_ASOS"
+
+csl: apa7.csl
+reference-section-title: References
+---
+
+
+# Introduction
+
+My teammate suggested studying the weather. I thought it was a good idea because I had just moved to Pennsylvania. Before coming here, I heard that winters in Pennsylvania could be very cold, even colder than in my hometown, Qingdao. I wanted to know how cold it could get and whether I had brought enough warm clothes.
+
+We first looked for weather data near Penn State, but we could not find all the data we needed. So we chose Philadelphia instead.
+
+We used monthly weather data from 2016 to 2025. We looked at temperature, precipitation, and relative humidity. We wanted to see how the weather changes across the four seasons and whether the same patterns appear each year.
+
+## Research questions
+
+1. How do temperature, precipitation, and relative humidity differ across the
+   four seasons in Philadelphia?
+2. Do these seasonal patterns repeat each year?
+3. How are the three weather measurements related?
+
+# Data and provenance
+
+Our data come from the Iowa Environmental Mesonet (IEM) at Iowa State
+University [@iem-monthly]. PHL is in the PA_ASOS network. The website
+provides monthly summaries of weather observations at the airport. We use
+these records to learn about the local weather and seasonal changes. 
+
+We copied the 2016–2025 rows into three sheets in `DATE.xlsx`: precipitation,
+temperature, and relative humidity.
+
+## Cases and case attributes
+
+Each case is one month at PHL. We have 120 cases in total. Year and Month
+tell us when each record was collected. Month is categorical. Temperature,
+precipitation, and relative humidity are quantitative. Precipitation is the
+monthly total in inches. For temperature, the daily value is the mean of the
+high and low in °F. We use its monthly average. Relative humidity is a monthly
+average in percent, weighted by the time between observations.
+
+We created two attributes. Season is categorical: Spring (Mar–May), Summer
+(Jun–Aug), Fall (Sep–Nov), and Winter (Dec–Feb). Cycle identifies the complete
+seasonal cycles used in our year-to-year comparison.
+
+## FAIR and CARE principles
+
+<!-- Hao-Yuan Lai -->
+FAIR stands for findable (Data and metadata should be easy for both humans and
+computers to locate), accessible (Once found, users must know how to retrieve
+the data—including authentication and authorization rules—using open,
+standardized communication protocols), interoperable (Data needs to integrate
+cleanly with other datasets, applications, and workflows), and reusable (Data
+should be thoroughly documented so it can be replicated or combined in
+different settings).
+
+We can find the data by searching for the station and network on IEM. Anyone
+can open the public website. All three tables use the same years and months,
+so we can join them in R. We keep the original units, website link, and Excel
+file so others can use the data again. We did not confirm all reuse rights
+or find a fixed dataset version with a DOI.
+
+<!-- Hao-Yuan Lai -->
+CARE stands for collective benefit (Data ecosystems must be designed to enable
+Indigenous peoples and communities to derive tangible value from their data),
+authority to control (Indigenous peoples' rights and interests in their data
+must be recognized), responsibility (Those working with Indigenous data have
+an ethical duty to share how the data is used to support community
+self-determination and collective benefit), and ethics (Indigenous peoples'
+rights and wellbeing must be the primary concern at every stage of the data
+lifecycle).
+
+Our data are weather records. They are not identified as Indigenous data.
+The data may be useful to the public, but we do not know if they provide a
+specific Collective Benefit to Indigenous communities. We also cannot confirm
+their Authority to Control the data. For Responsibility and Ethics, we give
+credit to the data source and avoid claims about groups we did not study.
+We cannot confirm that the data meet all four CARE principles.
+
+# Methodology
+
+## Analytical and coding approaches
+
+<!-- Hao-Yuan Lai: original EDA description. -->
+EDA is the initial phase of data analysis where you investigate a dataset to
+summarize its main characteristics, uncover patterns, spot anomalies, and test
+assumptions—usually through summary statistics and visualizations—before
+applying formal statistical models or machine learning. We use EDA to identify
+missing values and impossible values before they corrupt down stream models.
+We choose tidyverse in order to build on the grammar of graphics, which is
+ideal for rapid visual exploration.
+
+We want to understand the data, not build a model. We use the Tidyverse
+to reshape and join the three tables and summarize the data. We use ggplot2
+for graphs, knitr for tables, and openxlsx to read the Excel file.
+
+## Data preparation and checks
+
+<!-- 加载课堂用到的包。 -->
+
+```{r}
+#| label: load-packages
+#| include: false
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Style guide: BOAST Coding Style
+# https://educationshinyappteam.github.io/Style_Guide/coding.html
+# Plan: load the packages used by the existing presentation.
+library(tidyverse)
+library(openxlsx)
+library(knitr)
+```
+
+<!-- 从同一个 Excel 文件读取三个工作表，并先检查结构。 -->
+
+```{r}
+#| label: import-data
+#| include: false
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Improve: replace interactive file selection with one relative path.
+excel_file <- "DATE.xlsx"
+precipitation <- read.xlsx(xlsxFile = excel_file, sheet = 1)
+temperature <- read.xlsx(xlsxFile = excel_file, sheet = 2)
+humidity <- read.xlsx(xlsxFile = excel_file, sheet = 3)
+
+# Check the layout and types before converting the tables.
+str(object = precipitation)
+str(object = temperature)
+str(object = humidity)
+nrow(x = precipitation)
+nrow(x = temperature)
+nrow(x = humidity)
+```
+
+<!-- 把 Jan 到 Dec 转成长格式；湿度小数乘100变成百分比。 -->
+
+```{r}
+#| label: reshape-data
+#| include: false
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Put each month on its own row before joining the tables.
+precipitation_long <- precipitation |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Precipitation"
+  )
+
+temperature_long <- temperature |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Temperature"
+  )
+
+humidity_long <- humidity |>
+  pivot_longer(
+    cols = Jan:Dec,
+    names_to = "Month",
+    values_to = "Humidity"
+  )
+
+# The workbook stores humidity as decimal proportions.
+humidity_long <- humidity_long |>
+  mutate(Humidity = Humidity * 100)
+
+# Check the reshaped data before the joins.
+summary(object = precipitation_long)
+summary(object = temperature_long)
+summary(object = humidity_long)
+```
+
+<!-- 用年份和月份合并数据，划分四季，检查缺失与重复。 -->
+
+```{r}
+#| label: join-data
+#| include: false
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Improve: reuse one joined object instead of separate imports for plots.
+# Join on both identifiers so months are not matched across years.
+weather <- precipitation_long |>
+  left_join(y = temperature_long, by = c("Year", "Month")) |>
+  left_join(y = humidity_long, by = c("Year", "Month")) |>
+  mutate(
+    Season = case_when(
+      Month %in% c("Mar", "Apr", "May") ~ "Spring",
+      Month %in% c("Jun", "Jul", "Aug") ~ "Summer",
+      Month %in% c("Sep", "Oct", "Nov") ~ "Fall",
+      Month %in% c("Dec", "Jan", "Feb") ~ "Winter"
+    ),
+    Season = factor(
+      x = Season,
+      levels = c("Spring", "Summer", "Fall", "Winter")
+    )
+  )
+
+# Check that joining did not introduce duplicates or missing values.
+monthly_keys <- weather |>
+  count(Year, Month)
+season_counts <- weather |>
+  count(Season)
+
+data_checks <- weather |>
+  summarize(
+    Months = n(),
+    Missing_precipitation = sum(is.na(Precipitation)),
+    Missing_temperature = sum(is.na(Temperature)),
+    Missing_humidity = sum(is.na(Humidity)),
+    Negative_precipitation = sum(Precipitation < 0),
+    Invalid_humidity = sum(Humidity < 0 | Humidity > 100)
+  )
+
+# These values should be 120 cases, one per key, and 30 per season.
+monthly_keys |>
+  filter(n != 1)
+season_counts
+data_checks
+```
+
+After joining, we have `r nrow(weather)` cases and
+`r min(season_counts$n)` months per season. There are no missing values or
+duplicate months. Zero precipitation is valid, and all humidity values are
+between 0% and 100%.
+
+We use all 120 months in the seasonal tables and boxplots. Annual precipitation
+is the sum of monthly totals. Annual temperature and humidity are means of
+monthly averages, with equal weight for each month.
+
+# Exploratory data analysis
+
+## Temperature
+
+<!-- 按季节计算气温的平均值、中位数、四分位数和 IQR。 -->
+
+```{r}
+#| label: tbl-temperature
+#| tbl-cap: "Seasonal descriptive statistics for temperature (°F)."
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Summarize monthly values by season.
+temperature_summary <- weather |>
+  group_by(Season) |>
+  summarize(
+    Months = n(),
+    Mean = mean(x = Temperature),
+    Min = min(Temperature),
+    Q1 = quantile(x = Temperature, probs = 0.25),
+    Median = median(x = Temperature),
+    Q3 = quantile(x = Temperature, probs = 0.75),
+    Max = max(Temperature),
+    .groups = "drop"
+  ) |>
+  mutate(IQR = Q3 - Q1)
+
+temperature_table <- temperature_summary |>
+  select(Season, Months, Mean, Min, Median, Max, IQR)
+
+kable(x = temperature_table, digits = 2, booktabs = TRUE)
+```
+
+@tbl-temperature compares the four seasons. Summer has the highest mean
+(77.58°F). Winter has the lowest (38.16°F). The difference is about 39.42°F.
+Fall is warmer than Spring on average.
+
+<!-- 四季气温箱线图，比较中位数和分散程度。 -->
+
+```{r}
+#| label: fig-temperature
+#| fig-cap: "Monthly temperature by season at PHL, 2016–2025."
+#| fig-alt: >-
+#|   Four boxplots: Summer is warmest, Winter is coldest; Spring and Fall have
+#|   wider, overlapping distributions.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Compare monthly distributions rather than only seasonal means.
+ggplot(data = weather, mapping = aes(x = Season, y = Temperature)) +
+  geom_boxplot(fill = "lightblue", color = "black") +
+  labs(
+    x = "Season",
+    y = "Monthly average daily temperature (°F)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+@fig-temperature shows the highest median in Summer (77.91°F) and the lowest
+in Winter (38.69°F). Fall has the largest IQR (19.90°F), followed by Spring
+(13.74°F). The two seasons overlap and have more variation than Summer and
+Winter. Changes in daylight may help explain this pattern, but we did not
+measure daylight.
+
+<!-- 每年12个月的气温平均值，用点和折线表示。 -->
+
+```{r}
+#| label: fig-yearly-temperature
+#| fig-cap: "Calendar-year temperature at PHL, 2016–2025."
+#| fig-alt: >-
+#|   Annual temperature means fluctuate; the lowest is 2018 and the highest is
+#|   2024.
+#| fig-width: 6.5
+#| fig-height: 3.3
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Summarize the monthly data by year.
+yearly_temperature <- weather |>
+  group_by(Year) |>
+  summarize(Value = mean(x = Temperature), .groups = "drop")
+
+ggplot(data = yearly_temperature, mapping = aes(x = Year, y = Value)) +
+  geom_line(color = "steelblue") +
+  geom_point(color = "steelblue", size = 2.5) +
+  scale_x_continuous(breaks = 2016:2025) +
+  labs(
+    x = "Year",
+    y = "Mean monthly temperature (°F)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+<!-- 找出每年最热的月份并统计次数。 -->
+
+```{r}
+#| label: warmest-months
+#| include: false
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Verify the original WIP observation about the warmest month.
+warmest_month <- weather |>
+  group_by(Year) |>
+  filter(Temperature == max(Temperature)) |>
+  ungroup()
+
+warmest_month |>
+  count(Month)
+```
+
+@fig-yearly-temperature shows annual means. The lowest is 2018 (56.54°F) and
+the highest is 2024 (58.84°F), a difference of 2.30°F. This is much smaller
+than the seasonal difference. July is the warmest month in eight of ten years.
+August is the warmest in 2018 and 2021. We check complete seasons below.
+
+## Precipitation
+
+<!-- 按季节计算月总降水的描述性统计。 -->
+
+```{r}
+#| label: tbl-precipitation
+#| tbl-cap: "Seasonal descriptive statistics for precipitation (inches)."
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Summarize monthly values by season.
+precipitation_summary <- weather |>
+  group_by(Season) |>
+  summarize(
+    Months = n(),
+    Mean = mean(x = Precipitation),
+    Min = min(Precipitation),
+    Q1 = quantile(x = Precipitation, probs = 0.25),
+    Median = median(x = Precipitation),
+    Q3 = quantile(x = Precipitation, probs = 0.75),
+    Max = max(Precipitation),
+    .groups = "drop"
+  ) |>
+  mutate(IQR = Q3 - Q1)
+
+precipitation_table <- precipitation_summary |>
+  select(Season, Months, Mean, Min, Median, Max, IQR)
+
+kable(x = precipitation_table, digits = 2, booktabs = TRUE)
+```
+
+@tbl-precipitation shows the monthly totals in inches. Summer has the
+highest average monthly total (4.15 inches). Spring is next (3.86 inches).
+Fall has the lowest mean (3.24 inches). Winter is close (3.31 inches).
+These are monthly averages, not three-month seasonal totals.
+
+<!-- 画月总降水的箱线图，不是季节总量。 -->
+
+```{r}
+#| label: fig-precipitation
+#| fig-cap: "Monthly precipitation by season at PHL, 2016–2025."
+#| fig-alt: >-
+#|   Four overlapping boxplots; Fall has the lowest median and two high
+#|   outliers, including 9.76 inches.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Compare monthly distributions rather than only seasonal means.
+ggplot(data = weather, mapping = aes(x = Season, y = Precipitation)) +
+  geom_boxplot(fill = "lightgreen", color = "black") +
+  labs(
+    x = "Season",
+    y = "Monthly precipitation total (inches)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+In @fig-precipitation, Spring and Summer have similar medians (3.94 and
+3.99 inches). Fall has the lowest median (2.82 inches), but it also has the
+highest monthly total: 9.76 inches in September 2018. November 2018 is another
+high outlier (9.03 inches). October 2024 has zero precipitation. The four boxes
+overlap. Storms may explain some high values, but we did not study storms.
+
+<!-- 把一年12个月总降水相加后画折线。 -->
+
+```{r}
+#| label: fig-yearly-precipitation
+#| fig-cap: "Calendar-year precipitation at PHL, 2016–2025."
+#| fig-alt: "Annual precipitation totals peak in 2018 and are lowest in 2016."
+#| fig-width: 6.5
+#| fig-height: 3.3
+# Lead / original contribution: Esther Zhang
+# Reviewer: Hao-Yuan Lai
+# Summarize the monthly data by year.
+yearly_precipitation <- weather |>
+  group_by(Year) |>
+  summarize(Value = sum(Precipitation), .groups = "drop")
+
+ggplot(data = yearly_precipitation, mapping = aes(x = Year, y = Value)) +
+  geom_line(color = "darkgreen") +
+  geom_point(color = "darkgreen", size = 2.5) +
+  scale_x_continuous(breaks = 2016:2025) +
+  labs(
+    x = "Year",
+    y = "Annual precipitation total (inches)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+In @fig-yearly-precipitation, 2018 is the wettest year (60.98 inches) and 2016
+is the driest (34.01 inches). They differ by 26.97 inches. The high values in
+Fall 2018 help explain the annual peak. The line goes up and down. We cannot
+conclude that precipitation is decreasing in the long term.
+
+## Relative humidity
+
+<!-- 计算湿度统计量，使用原来的共享数据。 -->
+
+```{r}
+#| label: tbl-humidity
+#| tbl-cap: "Seasonal descriptive statistics for relative humidity (%)."
+# Lead / original contribution: Hao-Yuan Lai
+# Reviewer: Esther Zhang
+# Summarize monthly values by season.
+humidity_summary <- weather |>
+  group_by(Season) |>
+  summarize(
+    Months = n(),
+    Mean = mean(x = Humidity),
+    Min = min(Humidity),
+    Q1 = quantile(x = Humidity, probs = 0.25),
+    Median = median(x = Humidity),
+    Q3 = quantile(x = Humidity, probs = 0.75),
+    Max = max(Humidity),
+    .groups = "drop"
+  ) |>
+  mutate(IQR = Q3 - Q1)
+
+humidity_table <- humidity_summary |>
+  select(Season, Months, Mean, Min, Median, Max, IQR)
+
+kable(x = humidity_table, digits = 2, booktabs = TRUE)
+```
+
+@tbl-humidity shows that Summer and Fall have very similar average relative
+humidity (66.21% and 66.13%). Spring has the lowest mean (59.54%). Winter
+is between them (62.74%).
+
+<!-- 保留同伴的分季节配色与箱线图。 -->
+
+```{r}
+#| label: fig-humidity
+#| fig-cap: "Monthly relative humidity by season at PHL, 2016–2025."
+#| fig-alt: >-
+#|   Four boxplots; Summer and Fall have similar medians, Summer has the
+#|   narrowest box, and Spring has one high outlier.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Hao-Yuan Lai
+# Reviewer: Esther Zhang
+# Compare monthly distributions rather than only seasonal means.
+ggplot(
+  data = weather,
+  mapping = aes(x = Season, y = Humidity, fill = Season)
+) +
+  geom_boxplot(alpha = 0.8, outlier.shape = 16, outlier.size = 2.5) +
+  scale_fill_brewer(palette = "Set2") +
+  labs(
+    x = "Season",
+    y = "Monthly relative humidity (%)"
+  ) +
+  theme_minimal(base_size = 15) +
+  theme(legend.position = "none")
+```
+
+<!-- Hao-Yuan Lai -->
+The seasonal boxplot (@fig-humidity) compares monthly relative humidity across
+Spring, Summer, Fall, and Winter in Philadelphia from 2016 to 2025. Relative
+humidity is highest during Summer (median 66.25%, mean 66.21%) and Fall
+(median 66.40%, mean 66.13%), whereas Spring is the driest season overall with
+a median of 57.70% (mean 59.54%) and Winter falls in between with a median of
+61.55% (mean 62.74%).
+
+In terms of spread and variability, Summer exhibits the most consistent
+moisture levels, with the smallest interquartile range (IQR = 3.88 percentage
+points, spanning from 63.88% to 67.75%) and narrowest overall range (14.7
+percentage points). Conversely, Fall shows the widest total dispersion (range
+= 25.5 percentage points, from 55.3% to 80.8%) and high middle-50% spread (IQR
+= 7.30 percentage points), alongside Winter (IQR = 7.38 percentage points).
+
+Notably, Spring contains a single high outlier at 72.3% (recorded in May
+2024), whereas Summer, Fall, and Winter display no statistical outliers beyond
+their whiskers.
+
+The boxes for Spring and Winter are asymmetric, with more room above their
+medians than below. Summer has a shorter upper half of its box. Instead of
+relying solely on averages (which can hide extremes), boxplots reveal the
+center, spread, symmetry, and tail behavior of each season simultaneously.
+
+One possible explanation is that warmer air has a higher saturation vapor
+pressure than cold air. Summer brings warm, moisture-laden air masses, while
+Fall may retain high moisture alongside cooling temperatures. These are
+possible explanations from the original humidity analysis. We did not measure
+dew point or air masses, so we cannot confirm them.
+
+<!-- 按年求月湿度平均值。 -->
+
+```{r}
+#| label: fig-yearly-humidity
+#| fig-cap: "Calendar-year relative humidity at PHL, 2016–2025."
+#| fig-alt: >-
+#|   Annual humidity means rise to a peak in 2018, then fluctuate at lower
+#|   levels.
+#| fig-width: 6.5
+#| fig-height: 3.3
+# Lead / original contribution: Hao-Yuan Lai
+# Reviewer: Esther Zhang
+# Summarize the monthly data by year.
+yearly_humidity <- weather |>
+  group_by(Year) |>
+  summarize(Value = mean(x = Humidity), .groups = "drop")
+
+ggplot(data = yearly_humidity, mapping = aes(x = Year, y = Value)) +
+  geom_line(color = "#2b8cbe", linewidth = 1.1) +
+  geom_point(color = "#08589e", size = 3) +
+  scale_x_continuous(breaks = 2016:2025) +
+  labs(
+    x = "Year",
+    y = "Mean monthly relative humidity (%)"
+  ) +
+  theme_minimal(base_size = 15)
+```
+
+<!-- Hao-Yuan Lai -->
+The annual line chart (@fig-yearly-humidity) demonstrates noticeable
+year-to-year fluctuations in Philadelphia's average relative humidity rather
+than a monotonic upward or downward trend over the decade. Annual mean
+humidity started at a ten-year low of approximately 60.2% in 2016, surged
+sharply to a decade peak of roughly 67.5% in 2018, and declined back to about
+62.6% in 2019.
+
+Between 2020 and 2024, annual average humidity remained moderately stable
+within a 62.3% (a secondary dip in 2022) to 64.7% (in 2020 and 2023) band,
+before tapering to roughly 63.4% in 2025.
+
+Annual averages help us see changes between years. 2018 has both the highest
+annual mean humidity and the highest total precipitation
+(@fig-yearly-precipitation). This is a visual finding, not proof of
+statistical stationarity. 
+
+Hao-Yuan's suggests that the jet stream and
+large-scale oceanic oscillations such as ENSO may play a role. Our data do not
+measure these processes. They are ideas for future research.
+
+## Seasonal consistency across years
+
+<!-- Hao-Yuan Lai -->
+To evaluate whether seasonal weather patterns in Philadelphia repeat
+consistently from year to year (Research Question 2), we grouped the monthly
+records (2016–2025) into meteorological seasons. Because winter spans two
+calendar years, December observations were assigned to the following year's
+winter season (e.g., December 2016 was grouped with January and February 2017
+to form Winter 2017). This adjustment yields 9 complete seasonal cycles
+(Winter 2017 through Winter 2025).
+
+The cycles run from March 2016 through February 2025. Each starts in Spring
+and ends in Winter. For this comparison, we leave out January and February
+2016 and March through December 2025. We still use all 120 months for the
+boxplots and annual plots.
+
+<!-- 把连续冬季放在同一周期，只比较9个完整周期。 -->
+
+```{r}
+#| label: seasonal-cycles
+#| include: false
+# Lead: Esther Zhang (integration); Hao-Yuan Lai (winter grouping idea)
+# Reviewer: Esther Zhang
+# Plan: compare four complete seasons inside each cycle.
+# December belongs with January and February of the following year.
+seasonal_weather <- weather |>
+  mutate(
+    Cycle = case_when(
+      Month %in% c("Jan", "Feb") ~ Year - 1,
+      TRUE ~ Year
+    )
+  ) |>
+  filter(Cycle >= 2016, Cycle <= 2024) |>
+  group_by(Cycle, Season) |>
+  summarize(
+    Months = n(),
+    Temperature = mean(x = Temperature),
+    Precipitation = sum(Precipitation),
+    Humidity = mean(x = Humidity),
+    .groups = "drop"
+  )
+
+# Check that each season contains three months and each cycle four seasons.
+seasonal_weather |>
+  filter(Months != 3)
+seasonal_weather |>
+  count(Cycle)
+
+# Identify the highest and lowest value within each complete cycle.
+season_rank <- seasonal_weather |>
+  group_by(Cycle) |>
+  mutate(
+    Warmest = Temperature == max(Temperature),
+    Coldest = Temperature == min(Temperature),
+    Wettest = Precipitation == max(Precipitation),
+    Driest = Precipitation == min(Precipitation),
+    Most_humid = Humidity == max(Humidity),
+    Least_humid = Humidity == min(Humidity)
+  ) |>
+  ungroup()
+```
+
+<!-- 统计每个季节在9个周期中最高和最低的次数。 -->
+
+```{r}
+#| label: tbl-consistency
+#| tbl-cap: >-
+#|   Number of complete cycles with the highest or lowest value (out of nine).
+# Lead / original contribution: Esther Zhang (integration)
+# Reviewer: Hao-Yuan Lai
+# Count how often each season has the largest or smallest value.
+consistency <- season_rank |>
+  group_by(Season) |>
+  summarize(
+    Warmest = sum(Warmest),
+    Coldest = sum(Coldest),
+    Wettest = sum(Wettest),
+    Driest = sum(Driest),
+    Most_humid = sum(Most_humid),
+    Least_humid = sum(Least_humid),
+    .groups = "drop"
+  )
+
+kable(
+  x = consistency,
+  col.names = c("Season", "Warmest", "Coldest", "Wettest", "Driest",
+                "Most humid", "Least humid"),
+  booktabs = TRUE
+)
+```
+
+@tbl-consistency shows Summer is the warmest and Winter is the coldest in
+all nine cycles. Spring is the wettest in four cycles, Summer in three, and
+Fall and Winter in one each. Summer has the highest mean monthly precipitation
+in @tbl-precipitation, but it is not always the wettest season.
+
+Fall is the most humid in five cycles, Summer in two, and Spring and Winter
+in one each. Spring is the least humid in eight. Temperature has the most
+regular pattern. Precipitation has the least regular pattern. There are no ties.
+
+## Relationships among weather measurements
+
+Each dot in the next three graphs is one month. We use scatterplots to
+compare the three pairs of variables. We look at how the points move and
+how spread out they are. A relationship does not mean that one variable
+causes the other.
+
+<!-- 保留同伴的散点图，不使用回归线。 -->
+
+```{r}
+#| label: fig-humidity-precipitation
+#| fig-cap: "Monthly humidity and precipitation at PHL, 2016–2025."
+#| fig-alt: >-
+#|   A cloud of points generally rises from left to right with substantial
+#|   vertical variation.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Hao-Yuan Lai
+# Reviewer: Esther Zhang
+# Use the original monthly cases without fitting a regression model.
+ggplot(data = weather, mapping = aes(x = Humidity, y = Precipitation)) +
+  geom_point(color = "#2b8cbe", alpha = 0.75, size = 2.5) +
+  labs(
+    x = "Monthly relative humidity (%)",
+    y = "Monthly precipitation (inches)"
+  ) +
+  theme_minimal(base_size = 15)
+```
+
+<!-- Hao-Yuan Lai -->
+The scatterplot (@fig-humidity-precipitation) examines how monthly relative
+humidity relates to monthly precipitation (in inches) across all 120 months
+from 2016 to 2025. The dots tend to rise from left to right, suggesting a
+positive association.
+
+At the same time, substantial vertical dispersion shows that relative humidity
+alone does not fully determine monthly rainfall totals. For instance, months
+around 67%–71% humidity experienced both very dry conditions under 1.0 inch
+and heavy rainfall above 8.0–9.0 inches. An extreme upper-right observation
+stands out at roughly 80.8% relative humidity and 9.8 inches of precipitation
+(September 2018), illustrating how exceptionally wet months reinforce the
+positive association.
+
+Other weather conditions may also matter. We cannot identify a cause from this
+plot.
+
+<!-- 比较月气温与湿度的关系。 -->
+
+```{r}
+#| label: fig-temperature-humidity
+#| fig-cap: "Monthly temperature and humidity at PHL, 2016–2025."
+#| fig-alt: >-
+#|   The monthly points have a broadly upward pattern with considerable
+#|   overlap.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Esther Zhang (integration)
+# Reviewer: Hao-Yuan Lai
+# Use the original monthly cases without fitting a regression model.
+ggplot(data = weather, mapping = aes(x = Temperature, y = Humidity)) +
+  geom_point(color = "steelblue", alpha = 0.75, size = 2) +
+  labs(
+    x = "Monthly average temperature (°F)",
+    y = "Monthly relative humidity (%)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+@fig-temperature-humidity also shows a positive association. Warmer months
+tend to have higher relative humidity in our data. Some cooler months are
+humid too. Both variables change with the seasons. This may help explain the
+pattern. We cannot say that warmer temperatures cause higher relative humidity.
+
+<!-- 比较月气温与降水的关系。 -->
+
+```{r}
+#| label: fig-temperature-precipitation
+#| fig-cap: "Monthly temperature and precipitation at PHL, 2016–2025."
+#| fig-alt: >-
+#|   The points are widely scattered and show only a weak upward pattern.
+#| fig-width: 6.5
+#| fig-height: 3.4
+# Lead / original contribution: Esther Zhang (integration)
+# Reviewer: Hao-Yuan Lai
+# Use the original monthly cases without fitting a regression model.
+ggplot(data = weather, mapping = aes(x = Temperature, y = Precipitation)) +
+  geom_point(color = "steelblue", alpha = 0.75, size = 2) +
+  labs(
+    x = "Monthly average temperature (°F)",
+    y = "Monthly precipitation (inches)"
+  ) +
+  theme_bw(base_size = 15)
+```
+
+@fig-temperature-precipitation shows a weaker positive pattern. The points
+are widely spread. Both wet and dry months occur at many temperatures. This
+fits our earlier finding that precipitation is less regular than temperature.
+Temperature alone does not tell us how much precipitation a month will have.
+
+# Discussion and conclusion
+
+Temperature has the clearest seasonal pattern. In all nine complete cycles,
+Summer is the warmest and Winter is the coldest. Precipitation is different.
+Summer has the highest mean monthly total, but Spring is the wettest in
+more cycles. Summer and Fall are usually more humid than Spring.
+
+2018 has the highest annual humidity and precipitation. The scatterplots show
+positive associations, especially between humidity and precipitation. The
+results can help people learn about local weather and plan outdoor activities.
+
+## Limitations and future work
+
+We only use ten years of monthly data from one airport. Monthly averages
+can hide very hot, cold, or wet days. We give each month the same weight
+when we calculate annual averages. Our results cannot tell us what causes
+these patterns or whether the climate is changing in the long term.
+
+In the future, we could use daily data, other weather stations, dew point,
+storm information, and vapor pressure deficit (VPD). These may help us
+understand why some months are wetter or more humid.
+
+# Open science and reproducibility
+
+<!-- Hao-Yuan Lai -->
+Open Science is a movement and set of practices aimed at making scientific
+research—including publications, data, physical samples, software, and
+methodologies—transparent, accessible, reusable, and collaborative for
+everyone. Rather than keeping research locked behind paywalls or proprietary
+workflows, Open Science treats scientific knowledge as a public good.
+
+We apply UNESCO's six guiding principles of Open Science to our project:
+
+- **Transparency, scrutiny, critique, and reproducibility:** We share the data and code.
+- **Equality of opportunities:** We use public data and free R software.
+- **Responsibility, respect, and accountability:** We cite the source and explain limitations.
+- **Collaboration, participation, and inclusion:** We share a repository and use alt text.
+- **Flexibility:** The code can be adapted for similar data.
+- **Sustainability:** We keep the original workbook and reuse the cleaned data.
+
+Repository: <https://github.com/Stat184-Fall2026/CP_Zhang_Lai>. Keep the QMD,
+Excel file, and APA style file together. The data reference is in the QMD file.
+Render with Quarto using R, tidyverse, openxlsx, and knitr.
+
+# Author contributions
+
+**Esther Zhang:** Prepared and joined the data, analyzed temperature and
+precipitation, created tables and graphs, integrated the presentation, and
+worked on the final report.
+
+**Hao-Yuan Lai:** Prepared the initial plan, humidity tables and graphs,
+and the humidity and precipitation relationship analysis. He contributed
+report text on EDA, FAIR and CARE, humidity, seasonal consistency,
+relationships, discussion, and Open Science.
+
+# Generative AI disclosure
+
+AI Tool: ChatGPT (OpenAI, GPT-6.2)
+
+Date of Use: December 2026
+
+English spelling and grammar checking.
+
+Translation between Chinese and English.
+
+Generating alt text for figures.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Code Appendix {.unnumbered}
+
+```{r}
+#| label: code-appendix
+#| echo: true
+#| eval: false
+#| ref.label:
+#|   - load-packages
+#|   - import-data
+#|   - reshape-data
+#|   - join-data
+#|   - tbl-temperature
+#|   - fig-temperature
+#|   - fig-yearly-temperature
+#|   - warmest-months
+#|   - tbl-precipitation
+#|   - fig-precipitation
+#|   - fig-yearly-precipitation
+#|   - tbl-humidity
+#|   - fig-humidity
+#|   - fig-yearly-humidity
+#|   - seasonal-cycles
+#|   - tbl-consistency
+#|   - fig-humidity-precipitation
+#|   - fig-temperature-humidity
+#|   - fig-temperature-precipitation
+```
