@@ -8,7 +8,7 @@ Completed (Final Report PDF generated & submitted)
 1. The temperature in Philadelphia in past ten years (2016 - 2025) with 12 months in each year.
 2. The precipitation in Philadelphia in past ten years with 12 months in each year.
 3. The humidity in Philadelphia in past ten years with 12 months in each year.
-   Make a data about three different properties above and interpret the relationship between them.
+   Make a data about three different properties above and interpret the relationship between them. Visualize the consistency and the changes in each month or season.
 
 ##Needs
 We need a dataset that covers date in years, average temperature, precipitation, and humidity from 2016 to 2025 (past ten years) with 12 months in each year. The x-axis is the ten years and y-axis is the digit. Therefore, we need three datasets in total.
@@ -34,7 +34,7 @@ We need a dataset that covers date in years, average temperature, precipitation,
 The temperature, precipitation, and the humidity in Philadelphia in past ten years (2016 - 2025).
 
 ##Packages
-We plan to use the website Iowa Environmental Mesonet to find the data, and use its Philadelphia (KPHL daily dataset, which includes precipitation totals in inch, average daily temperature and an average relative humidity in each month from 2016 to 2025.
+We plan to use the website Iowa Environmental Mesonet to find the data, and use its Philadelphia (KPHL Monthly Summaries, which includes precipitation totals in inch, average daily temperature and an average relative humidity in each month from 2016 to 2025.
 
 
 ## Completed Tasks
