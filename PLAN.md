@@ -1,13 +1,14 @@
-# Initial Course Project Plan
+# Final Course Project Plan
 STAT 184 - Team 6
 Seasonal Weather Patterns in Philadelphia, 2016 - 2025
 Esther Zhang & Hao Yuan
+Completed (Final Report PDF generated & submitted)
 
 ##Goals
 1. The temperature in Philadelphia in past ten years (2016 - 2025) with 12 months in each year.
 2. The precipitation in Philadelphia in past ten years with 12 months in each year.
 3. The humidity in Philadelphia in past ten years with 12 months in each year.
-   Make a data about three different properties above and interpret the relationship between them.
+   Make a data about three different properties above and interpret the relationship between them. Visualize the consistency and the changes in each month or season.
 
 ##Needs
 We need a dataset that covers date in years, average temperature, precipitation, and humidity from 2016 to 2025 (past ten years) with 12 months in each year. The x-axis is the ten years and y-axis is the digit. Therefore, we need three datasets in total.
@@ -33,4 +34,31 @@ We need a dataset that covers date in years, average temperature, precipitation,
 The temperature, precipitation, and the humidity in Philadelphia in past ten years (2016 - 2025).
 
 ##Packages
-We plan to use the website Iowa Environmental Mesonet to find the data, and use its Philadelphia (KPHL daily dataset, which includes precipitation totals in inch, average daily temperature and an average relative humidity in each month from 2016 to 2025.
+We plan to use the website Iowa Environmental Mesonet to find the data, and use its Philadelphia (KPHL Monthly Summaries, which includes precipitation totals in inch, average daily temperature and an average relative humidity in each month from 2016 to 2025.
+
+
+## Completed Tasks
+1. Confirm research question and 10-year study period (2016–2025)
+2. Collect and import Philadelphia climate dataset (`DATE.xlsx`) into R
+3. Clean data and inspect missing values / variable units
+4. Generate seasonal summary tables and visualizations (temperature, precipitation, humidity)
+5. Write EDA interpretations and knit `Course Project.qmd`
+6. Compile Final Report and export `Final_Report.pdf`
+
+## Team Roles & Division of Labor
+- **Hao Yuan Lai (`howard-dev`):**
+  - Developed and uploaded `Course Project.qmd` analysis code
+  - Created relative humidity and precipitation visualizations & EDA interpretations
+  - Updated `PLAN.md` with final progress, team roles, and task completion
+- **Esther Zhang:**
+  - Compiled the Final Report and generated `Final_Report.pdf`
+  - Updated `README.md` with project overview
+  - Created project tracking Issue (#1) and reviewed Pull Requests
+ 
+## Final Deliverables
+- `Final_Report.pdf` — Final compiled report
+- `Course Project.qmd` — Reproducible Quarto analysis document
+- `DATE.xlsx` — Source dataset (2016–2025 Philadelphia climate records)
+- `README.md` — Repository overview and documentation
+- `PLAN.md` — Updated final project plan and task tracking
+- [x] Update repository `README.md` and complete GitHub collaboration workflow
