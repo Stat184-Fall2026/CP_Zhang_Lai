@@ -1,0 +1,65 @@
+---
+title: "Submission Portal"
+author: "Howard"
+format: pdf
+editor: visual
+---
+
+1. EDA and tidyverse
+EDA is the initial phase of data analysis where you investigate a dataset to summarize its main characteristics, uncover patterns, spot anomalies, and test assumptions—usually through summary statistics and visualizations—before applying formal statistical models or machine learning. We use EDA to identify missing values and impossible values before they corrupt down stream models. We choose tidyverse in order to build on the grammar of graphics, which is ideal for rapid visual exploration.
+
+2. FAIR and CARE principles
+FAIR stands for findable(Data and metadata should be easy for both humans and computers to locate), accessible (Once found, users must know how to retrieve the data—including authentication and authorization rules—using open, standardized communication protocols), interoperable (Data needs to integrate cleanly with other datasets, applications, and workflows), and reusable (Data should be thoroughly documented so it can be replicated or combined in different settings). While CARE stands for collective benefit (Data ecosystems must be designed to enable Indigenous peoples and communities to derive tangible value from their data), authority to control (ndigenous peoples' rights and interests in their data must be recognized), responsibility (Those working with Indigenous data have an ethical duty to share how the data is used to support community self-determination and collective benefit),  and ethics (Indigenous peoples' rights and wellbeing must be the primary concern at every stage of the data lifecycle). 
+
+3. Relative Humidity Analysis
+In the boxplot of humidity, summer and fall share the highest median relative humidity at roughly 66%, whereas Spring has the lowest median at around 57.5%, and Winter sits in between at roughly 61.5%. Fall exhibits the widest overall spread (ranging from ~55.5% to nearly 81%) and the largest interquartile range (IQR, the middle 50% of data). Summer has the most compact IQR (~64% to 68%), meaning its humidity levels are the most consistent. Spring and Winter are right-skewed (positive skew)—the median line sits closer to the bottom of the box, indicating that while most readings are relatively low, occasional spikes pull the upper half of the data higher. Summer is slightly left-skewed. Spring contains a single high outlier just above 72% (represented by the dot above the upper whisker), indicating an unusually humid spring observation. The purpose is instead of relying solely on averages (which can hide extremes), boxplots reveal the center, spread, symmetry, and tail behavior of each season simultaneously. The reason of the case is warmer air can hold exponentially more water vapor than cold air (governed by the Clausius-Clapeyron relation). Summer brings warm, moisture-laden air masses, while Fall often retains high moisture alongside cooling temperatures—pushing relative humidity even higher as air cools toward its dew point.
+
+In the annual line chart, over the 10-year period, annual average relative humidity fluctuates within a ~7.3 percentage point band, ranging from a low of ~60.2% in 2016 to a peak of ~67.5% in 2018, with most years settling between 62.5% and 64.7%. There is a steep upward surge from 2016 (~60.2%) to 2018 (~67.5%), followed immediately by a sharp drop back down to ~62.6% in 2019. There is no strong, monotonic upward or downward linear trend across the decade; instead, the series shows stationary behavior around a ~63.5%–64% mean punctuated by extreme weather years. The purpose is Aggregating daily or monthly data into annual averages smooths out seasonal cycles (like the summer vs. spring differences seen in the previous boxplot) so you can evaluate whether climate conditions are shifting systematically over a decade. The reason of the case is Philadelphia sits along the Delaware River estuary near the Atlantic coast, its year-to-year humidity is heavily governed by shifts in the jet stream and large-scale oceanic oscillations (like ENSO), which dictate whether moist subtropical air or dry continental air dominates each year.
+
+4. Seasonal Consistency Analysis
+To evaluate whether seasonal weather patterns in Philadelphia repeat consistently from year to year (Research Question 2), we grouped the monthly records (2016–2025) into meteorological seasons. Because winter spans two calendar years, December observations were assigned to the following year's winter season (e.g., December 2016 was grouped with January and February 2017 to form Winter 2017). This adjustment yields 9 complete seasonal cycles (Winter 2017 through Winter 2025).
+
+Summary of Relative Humidity Patterns:
+
+As shown in the seasonal distribution boxplot, Summer exhibits the highest seasonal consistency, with the narrowest interquartile range (IQR roughly 64%–68%) and a median near 66%. Spring is consistently the driest season on average, with a median relative humidity around 58%, though it contains a notable high-humidity outlier (~72%). Fall displays a similar median to Summer (~66%) but has the widest overall spread (ranging from roughly 55% to over 80%), indicating greater year-to-year and month-to-month variability. Winter sits in the middle (median ~61.5%) with moderate spread.
+
+Looking across the 10-year annual trend, average relative humidity fluctuates between roughly 60.2% (2016) and 67.5% (2018), settling between 62% and 65% in most recent years (2020–2025). This suggests that while the relative ranking of the seasons remains stable across years (Summer and Fall are consistently more humid than Spring), exact humidity levels can shift noticeably depending on annual weather anomalies—such as the unusually humid year in 2018.
+
+5. Warmer seasons contains more moisture (temperature and precipitation), humidity and precipitation shows a positive correlation (humidity and precipitation).
+
+6. Conclusion, Limitations, Discussions
+Between 2016 and 2025, annual average relative humidity fluctuated within a 7.3 percentage point range—spiking during exceptionally wet years like 2018 (~67.5%) and dipping during drier years like 2016 (~60.2%) and 2022 (~62.3%)—while remaining stationary around a ~63.5%–64% baseline. Monthly relative humidity exhibits a moderate positive relationship with monthly precipitation, increasing from roughly 1.7 inches at ~51% humidity to over 6.0 inches near ~81% humidity, though wide vertical scatter confirms that high humidity alone does not guarantee heavy rain. The meaning of the study is to understand that fall experiences the highest humidity spread and Summer/Fall sustain the highest moisture baselines helps city planners, HVAC engineers, and public health officials anticipate peak heat-index discomfort, mold/corrosion risks, and stormwater runoff loads and confirm that relative humidity is a necessary but insufficient predictor of monthly rainfall reinforces the need to pair moisture metrics with atmospheric lifting indicators (like frontal systems and storm tracks) when modeling regional precipitation. Future iterations of this analysis should include daily/monthly mean temperature, dew point, and vapor pressure deficit (VPD) to isolate true moisture trends from temperature effects.
+
+7. Open Science Principles
+Open Science is a movement and set of practices aimed at making scientific research—including publications, data, physical samples, software, and methodologies—transparent, accessible, reusable, and collaborative for everyone. Rather than keeping research locked behind paywalls or proprietary workflows, Open Science treats scientific knowledge as a public good.
+
+8. GennAI Disclosure and References
+A strong disclosure statement transparently explains what tool you used, why you used it, which parts of your work were affected, and how you verified the output. Key elements include stating clearly whether AI was used for ideation, coding assistance, language editing, structuring, or data visualization. Citing include in-text citation and bibliography. 
+
+9. PLAN.md and README.md
+Make sure what is written in PLAN.md reflects what your team actually did and included in the final submission, rather than an outdated early draft. Document the Plan → Check → Improve → Proceed workflow—or your course's iterative planning/review steps—and record the real changes and edits made along the way. Clearly list where the dataset came from, explain what each file/folder in the GitHub repository does, and provide step-by-step instructions so someone else can reproduce your analysis.
+
+10. Code and GitHub Requirements
+Stick to the R/tidyverse functions covered in your course rather than overly complex or unfamiliar ones. Format your code lines so none exceed 80 characters in length for readability and rubric compliance. Keep spacing, naming, and indentation uniform, and write all comments inside your code in English. Give each {r chunk-label} in your Quarto .qmd file a clear, descriptive name. Document who wrote the code and who actually reviewed it. Verify that all of your R/QMD code executes cleanly without errors before submitting. Work on a separate branch instead of committing everything directly to main. Open Pull Requests from your branch and use GitHub Issues/PR comments so you and Esther can review one another's changes.
+---
+
+## Quarto
+
+Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
+
+## Running Code
+
+When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
+
+```{r}
+1 + 1
+```
+
+You can add options to executable code like this
+
+```{r}
+#| echo: false
+2 * 2
+```
+
+The `echo: false` option disables the printing of code (only output is displayed).
